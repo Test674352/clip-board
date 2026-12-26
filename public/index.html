@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Clip Board</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%231d35f0' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffd91a' d='M3 2h3v7H3z'/%3E%3Cpath fill='%23fff' d='M0 5h3v4H0zM6 6h3v3H6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end}
+.hero .panel{margin-bottom:40px;align-self:center}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;color:#fff;padding-top:8px}
+.who{text-align:center;padding:0 6px 14px}
+.who b{display:block;font-size:clamp(14px,1.7vw,19px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .big{display:block;font-size:clamp(20px,3vw,36px)}
+.block{position:relative;margin-top:18px;background:var(--f);color:var(--ink);text-align:center;padding-top:14px;height:var(--h)}
+.block::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;background:var(--t);clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+.block .n{font-size:clamp(56px,9vw,120px);line-height:.95}
+.block .cash{font-size:clamp(17px,2.2vw,26px);font-weight:800}
+.p1{--f:var(--sun);--t:#ffee94;--h:clamp(240px,31vw,370px)}
+.p2{--f:#fff;--t:#dbe1ff;--h:clamp(180px,22vw,265px)}
+.p3{--f:var(--pale);--t:#cdd6ff;--h:clamp(150px,17vw,205px)}
+.tabs{display:flex;gap:18px;margin-bottom:18px}
+.tabs button{background:none;color:#565d90;padding:0;font-size:20px;font-weight:800;border-radius:0;border-bottom:4px solid transparent}
+.tabs [aria-pressed=true]{color:var(--ink);border-color:var(--sun)}
+.strip{background:var(--ink);color:#fff}.strip p{padding-block:18px;font-weight:600;font-size:17px}
+ol{list-style:none;margin:20px 0 0;padding:0}
+#rows li{display:grid;grid-template-columns:48px minmax(0,1fr) auto 76px;gap:4px 14px;align-items:center;padding:14px 0;border-top:2px solid var(--line)}
+#rows .big{font-size:24px}#rows .name{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+#rows .v{font-weight:800;font-size:18px;text-align:right}#rows .e{text-align:right;font-weight:700}
+#rows .bar{grid-column:2/-1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+#rows .bar i{display:block;height:100%;background:var(--blue)}
+#rows .me{background:#fff6c4;box-shadow:-12px 0 #fff6c4,12px 0 #fff6c4}
+.tag{background:var(--ink);color:#fff;border-radius:6px;padding:2px 7px;font-size:13px;margin-left:6px}
+#mineBox{margin-bottom:52px}
+#mine li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}
+#mine .l{flex:1 1 220px}#mine .l a{font-weight:700;overflow-wrap:anywhere}
+#mine form{display:flex;gap:8px}#mine input{width:130px;margin:0;min-height:44px}
+.approved{color:#0a7040}.pending{color:#8a5a00}.rejected{color:var(--red)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);gap:0}.hero .panel{margin:0 0 28px;order:2;margin-top:28px}.podium{order:1}#rows li{grid-template-columns:34px minmax(0,1fr) auto 56px;gap:4px 10px}}
+</style></head><body>
+<div class="wrap">
+  <header><h1 class="big">The Clip Board</h1><div id="acct" hidden><b id="meName"></b><button class="plain" id="logout">Log out</button></div></header>
+  <div class="hero">
+    <div class="podium" id="podium" aria-label="Top three"></div>
+    <div class="panel">
+      <form id="auth" hidden>
+        <div class="tabs" style="margin:0"><button type="button" id="tabJoin" aria-pressed="true">Join</button><button type="button" id="tabLogin" aria-pressed="false">Log in</button></div>
+        <label>Discord name<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="38" required></label>
+        <label>Password<input id="pass" type="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="sun" id="authGo">Create account</button>
+        <p class="msg bad" id="authMsg" role="alert"></p>
+        <p class="muted" id="authHint" style="font-size:15px">Pick a password you don't use anywhere else.</p>
+      </form>
+      <form id="send" hidden>
+        <h2>Send in a video</h2>
+        <p>Got a clip over 10k views? Drop it here.</p>
+        <label>Video link<input id="url" inputmode="url" autocapitalize="none" placeholder="TikTok, Instagram or YouTube" required></label>
+        <label>Views right now<input id="views" inputmode="numeric" placeholder="25,000" required></label>
+        <button class="sun" id="sendGo">Send it</button>
+        <p class="msg" id="sendMsg" role="status"></p>
+      </form>
+      <p id="loading">Loading the board…</p>
+    </div>
+  </div>
+</div>
+<div class="strip"><p class="wrap" id="rules">Every video over 10k views pays $3. The top three get extra.</p></div>
+<main class="sheet"><div class="wrap">
+  <section id="mineBox" hidden><h2>Your videos</h2><p class="msg bad" id="mineMsg" role="alert"></p><ol id="mine"></ol></section>
+  <h2>Leaderboard</h2><ol id="rows"></ol>
+</div></main>
+<script src="common.js"></script>
+<script>{
+let joining = true, last = "";
+const LABEL = { approved: "Approved", pending: "Waiting for check", rejected: "Not approved" };
+
+function draw(d) {
+  $("loading").hidden = true;
+  $("auth").hidden = !!d.me; $("send").hidden = $("acct").hidden = !d.me; $("mineBox").hidden = !d.mine.length;
+  $("meName").textContent = d.me?.name || "";
+  $("rules").textContent = `Every video over ${short(d.rules.minViews).toLowerCase()} views pays $${d.rules.perVideo}. First place gets $${d.rules.prizes[0]} extra, second $${d.rules.prizes[1]}, third $${d.rules.prizes[2]}.`;
+  const slot = (n) => {
+    const p = d.board[n - 1], ok = p && p.views > 0;
+    return `<div><div class="who"><b title="${ok ? esc(p.name) : ""}">${ok ? esc(p.name) : "Open spot"}</b><span class="big">${ok ? short(p.views) : "0"}</span> views</div>
+      <div class="block p${n}"><div class="big n">${n}</div><div class="cash">+$${d.rules.prizes[n - 1]}</div></div></div>`;
+  };
+  $("podium").innerHTML = [2, 1, 3].map(slot).join("");
+  const top = Math.max(1, d.board[0]?.views || 0);
+  $("rows").innerHTML = d.board.map((p) => `<li class="${p.me ? "me" : ""}"><span class="big">${p.rank}</span>
+    <span class="name">${esc(p.name)}${p.me ? '<span class="tag">You</span>' : ""}</span><span class="v">${num(p.views)}</span><span class="e">$${p.earned}</span>
+    <span class="bar"><i style="width:${(p.views / top) * 100}%"></i></span></li>`).join("") || "<li style='display:block'>Nobody has joined yet. Be the first.</li>";
+  $("mine").innerHTML = d.mine.map((v) => {
+    const waiting = v.status === "approved" && v.claimed > v.views;
+    return `<li><div class="l"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.url.replace(/^https:\/\/(www\.)?/, ""))}</a>
+      <div><b class="${v.status}">${LABEL[v.status]}</b>, ${num(v.status === "approved" ? v.views : v.claimed)} views${waiting ? `, update to ${num(v.claimed)} waiting` : ""}</div></div>
+      <form data-id="${v.id}"><input id="up${v.id}" inputmode="numeric" placeholder="New views" aria-label="New view count" required><button>Update</button></form>
+      ${v.status === "approved" ? "" : `<button class="plain" data-del="${v.id}">Remove</button>`}</li>`;
+  }).join("");
+}
+async function load(force) {
+  try {
+    const d = await api("board"), s = JSON.stringify(d);
+    // Don't redraw under someone who is typing a new view count
+    if (!force && (s === last || $("mine").contains(document.activeElement))) return;
+    last = s; draw(d);
+  } catch (e) { if (!last) { $("loading").hidden = false; $("loading").textContent = e.message; } }
+}
+async function run(btn, msg, fn) {
+  btn.disabled = true; msg.textContent = "";
+  try { await fn(); } catch (e) { msg.classList.add("bad"); msg.textContent = e.message; if (e.status === 401) load(true); }
+  btn.disabled = false;
+}
+function mode(j) {
+  joining = j; $("tabJoin").setAttribute("aria-pressed", j); $("tabLogin").setAttribute("aria-pressed", !j);
+  $("authGo").textContent = j ? "Create account" : "Log in"; $("pass").autocomplete = j ? "new-password" : "current-password";
+  $("authHint").textContent = j ? "Pick a password you don't use anywhere else." : "Forgot it? Message the owner on Discord for a new one."; $("authMsg").textContent = "";
+}
+$("tabJoin").onclick = () => mode(true); $("tabLogin").onclick = () => mode(false);
+$("auth").onsubmit = (e) => { e.preventDefault(); run($("authGo"), $("authMsg"), async () => {
+  await api(joining ? "signup" : "login", { name: $("name").value, pass: await stretch($("name").value, $("pass").value) });
+  $("pass").value = ""; await load(true); }); };
+$("send").onsubmit = (e) => { e.preventDefault(); run($("sendGo"), $("sendMsg"), async () => {
+  await api("submit", { url: $("url").value, views: digits($("views").value) });
+  $("send").reset(); $("sendMsg").classList.remove("bad"); $("sendMsg").textContent = "Sent. It counts once it's checked."; await load(true); }); };
+$("mine").onsubmit = (e) => { e.preventDefault(); const f = e.target; run(f.querySelector("button"), $("mineMsg"), async () => {
+  await api("update", { id: +f.dataset.id, views: digits(f.querySelector("input").value) }); await load(true); }); };
+$("mine").onclick = (e) => { const b = e.target.closest("[data-del]"); if (b) run(b, $("mineMsg"), async () => { await api("remove", { id: +b.dataset.del }); await load(true); }); };
+$("logout").onclick = async () => { await api("logout", {}).catch(() => {}); $("sendMsg").textContent = ""; mode(false); load(true); };
+load(true);
+setInterval(() => document.hidden || load(), 60000);
+}</script></body></html>

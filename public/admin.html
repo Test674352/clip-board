@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clip Board admin</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+section{margin-bottom:48px}ul{list-style:none;margin:16px 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 0;border-top:2px solid var(--line)}
+li .l{flex:1 1 260px;overflow-wrap:anywhere}li input{width:140px;margin:0;min-height:44px}
+#login{max-width:420px;margin:40px auto}
+</style></head><body>
+<div class="wrap"><header><a class="big" href="/">The Clip Board</a><button class="plain" id="logout" hidden>Log out</button></header>
+<form class="panel" id="login" hidden><h2>Owner login</h2><label>Admin password<input id="pw" type="password" autocomplete="current-password" required></label><button class="sun" id="go">Log in</button><p class="msg bad" id="loginMsg" role="alert"></p></form></div>
+<main class="sheet" id="main" hidden><div class="wrap">
+<p class="msg" id="msg" role="status" style="margin-bottom:20px"></p>
+<section><h2>To check</h2><p>Open the link, fix the number if it's wrong, then approve.</p><ul id="queue"></ul></section>
+<section><h2>Clippers and payouts</h2><p id="note"></p><ul id="clippers"></ul></section>
+<section><h2>Approved videos</h2><ul id="done"></ul></section>
+</div></main>
+<script src="common.js"></script>
+<script>{
+let data;
+const link = (v) => `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.url.replace(/^https:\/\/(www\.)?/, ""))}</a>`;
+async function load() {
+  try { data = await api("admin/data"); }
+  catch (e) { $("login").hidden = false; $("main").hidden = $("logout").hidden = true; if (e.status !== 401) $("loginMsg").textContent = e.message; return; }
+  $("login").hidden = true; $("main").hidden = $("logout").hidden = false;
+  $("queue").innerHTML = data.queue.map((v) => `<li><div class="l"><b>${esc(v.name)}</b> says ${num(v.claimed)} views${v.status === "approved" ? ` (was ${num(v.views)})` : ""}<br>${link(v)}</div>
+    <input id="q${v.id}" inputmode="numeric" value="${num(v.claimed)}" aria-label="Real views"><button class="sun" data-act="approve" data-id="${v.id}">Approve</button><button class="plain" data-act="reject" data-id="${v.id}">Reject</button></li>`).join("") || "<li>Nothing waiting.</li>";
+  $("note").textContent = `"Owed" is $${data.rules.perVideo} per unpaid video. Place bonuses are listed separately and follow the ranking right now.`;
+  $("clippers").innerHTML = data.clippers.map((c) => `<li><div class="l"><b>${c.rank}. ${esc(c.name)}</b><br>${num(c.views)} views, ${c.videos} video${c.videos === 1 ? "" : "s"}, owed <b>$${c.owed}</b>${c.bonus ? `, place bonus <b>$${c.bonus}</b>` : ""}</div>
+    ${c.owed ? `<button data-act="paid" data-id="${c.id}" data-sure="Really paid?">Mark $${c.owed} paid</button>` : ""}
+    <button class="plain" data-act="password" data-id="${c.id}" data-sure="Sure? Reset it">New password</button><button class="plain" data-act="delete" data-id="${c.id}" data-sure="Sure? Delete all">Delete</button></li>`).join("") || "<li>No clippers yet.</li>";
+  $("done").innerHTML = data.done.map((v) => `<li><div class="l"><b>${esc(v.name)}</b>, ${num(v.views)} views${v.paid ? ", paid" : ""}<br>${link(v)}</div><button class="plain" data-act="remove" data-id="${v.id}" data-sure="Sure? Take it off">Take off board</button></li>`).join("") || "<li>None yet.</li>";
+}
+$("main").onclick = async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.sure) { b.textContent = b.dataset.sure; delete b.dataset.sure; return; }
+  const { act } = b.dataset, id = +b.dataset.id, body = { id }, c = data.clippers.find((x) => x.id === id);
+  let ok = "Done."; b.disabled = true; $("msg").classList.remove("bad");
+  try {
+    if (act === "approve") body.views = digits($("q" + id).value);
+    if (act === "paid") body.count = c.unpaid;
+    if (act === "password") {
+      const pw = [...crypto.getRandomValues(new Uint8Array(5))].map((x) => x.toString(16).padStart(2, "0")).join("");
+      body.pass = await stretch(c.name, pw); ok = `New password for ${c.name}: ${pw}  (send it to them, it won't be shown again)`;
+    }
+    await api("admin/" + act, body); $("msg").textContent = ok; await load();
+  } catch (x) { $("msg").classList.add("bad"); $("msg").textContent = x.message; b.disabled = false; }
+  if (act === "password" || $("msg").classList.contains("bad")) scrollTo({ top: 0 });
+};
+$("login").onsubmit = async (e) => { e.preventDefault(); $("go").disabled = true; $("loginMsg").textContent = "";
+  try { await api("admin/login", { password: $("pw").value }); $("pw").value = ""; await load(); } catch (x) { $("loginMsg").textContent = x.message; } $("go").disabled = false; };
+$("logout").onclick = async () => { await api("admin/logout", {}).catch(() => {}); load(); };
+load();
+}</script></body></html>
